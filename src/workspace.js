@@ -21,7 +21,7 @@ export async function isGitRepo(dir) {
   const r = await run('git', { cwd: dir, args: ['rev-parse', '--show-toplevel'] });
   if (r.code !== 0 || !r.stdout.trim()) return false;
   try {
-    return path.relative(fs.realpathSync(r.stdout.trim()), fs.realpathSync(dir)) === '';
+    return path.relative(fs.realpathSync.native(r.stdout.trim()), fs.realpathSync.native(dir)) === '';
   } catch {
     return false;
   }
