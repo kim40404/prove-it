@@ -3,13 +3,43 @@
   "version": "0.1.0",
   "description": "A/B test any agent skill, CLAUDE.md or MCP on YOUR repo. One command, real numbers, confidence intervals, shareable badge.",
   "type": "module",
-  "bin": { "prove-it": "bin/prove-it.js" },
-  "files": ["bin", "src", "skills", "schema.json", "README.md", "LICENSE"],
+  "bin": {
+    "prove-it": "bin/prove-it.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "schema.json",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test",
     "demo": "node bin/prove-it.js run -c examples/demo/prove-it.config.json --out examples/demo/.prove-it/demo"
   },
-  "engines": { "node": ">=18.17" },
-  "keywords": ["claude-code", "codex", "agent-skills", "skills", "benchmark", "ab-testing", "claude", "mcp", "evals"],
-  "license": "MIT"
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "agent-skills",
+    "skills",
+    "benchmark",
+    "ab-testing",
+    "claude",
+    "mcp",
+    "evals"
+  ],
+  "license": "MIT",
+  "author": "Kimsang Silalahi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kim40404/prove-it.git"
+  },
+  "homepage": "https://github.com/kim40404/prove-it#readme",
+  "bugs": {
+    "url": "https://github.com/kim40404/prove-it/issues"
+  }
 }

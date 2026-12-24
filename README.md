@@ -7,7 +7,7 @@
 A/B test any agent skill, `CLAUDE.md` or rules file against a clean baseline on your own code,
 with real pass rates, cost, tokens and diff size, plus 95% confidence intervals and a badge you can share.
 
-[![CI](https://github.com/OWNER/prove-it/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/prove-it/actions)
+[![CI](https://github.com/kim40404/prove-it/actions/workflows/ci.yml/badge.svg)](https://github.com/kim40404/prove-it/actions)
 ![node](https://img.shields.io/badge/node-%E2%89%A518.17-339933)
 ![deps](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
@@ -55,7 +55,7 @@ minimal-diff vs baseline: PROVEN — −52% cost · −46% tokens · 8 runs
 Try the offline demo (no API key, no cost; it uses a simulated agent):
 
 ```bash
-git clone https://github.com/OWNER/prove-it && cd prove-it
+git clone https://github.com/kim40404/prove-it && cd prove-it
 npm run demo
 open examples/demo/.prove-it/demo/report.html
 ```
@@ -198,7 +198,7 @@ agent: *"prove whether the ponytail skill helps on this repo"*. It will write th
 to confirm the budget, run the benchmark and summarize the report.
 
 ```bash
-git clone --depth 1 https://github.com/OWNER/prove-it /tmp/prove-it
+git clone --depth 1 https://github.com/kim40404/prove-it /tmp/prove-it
 mkdir -p .claude/skills && cp -r /tmp/prove-it/skills/prove-it .claude/skills/
 ```
 

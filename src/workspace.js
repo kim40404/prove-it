@@ -18,8 +18,13 @@ export function withRepoLock(fn) {
 }
 
 export async function isGitRepo(dir) {
-  const r = await run('git', { cwd: dir, args: ['rev-parse', '--is-inside-work-tree'] });
-  return r.code === 0 && r.stdout.trim() === 'true';
+  const r = await run('git', { cwd: dir, args: ['rev-parse', '--show-toplevel'] });
+  if (r.code !== 0 || !r.stdout.trim()) return false;
+  try {
+    return path.relative(fs.realpathSync(r.stdout.trim()), fs.realpathSync(dir)) === '';
+  } catch {
+    return false;
+  }
 }
 
 /**

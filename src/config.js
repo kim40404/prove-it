@@ -104,7 +104,7 @@ export function isLocalPath(s) {
 
 export function exampleConfig({ verify = 'npm test', tasks } = {}) {
   return {
-    $schema: 'https://raw.githubusercontent.com/OWNER/prove-it/main/schema.json',
+    $schema: 'https://raw.githubusercontent.com/kim40404/prove-it/main/schema.json',
     agent: 'claude',
     model: null,
     runsPerArm: 3,

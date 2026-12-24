@@ -8,11 +8,12 @@
 
 | Hal | Status |
 |---|---|
-| Tes otomatis | ✅ 21/21 lulus (cloud + komputer kamu) |
+| Tes otomatis | ✅ 21/21 lulus di Linux & Windows lokal (2026-12-24; termasuk deteksi sub-folder non-git di dalam parent repo) |
+| Demo end-to-end (`npm run demo`) | ✅ 16/16 run selesai pada 2026-12-24 (`minimal-diff` 100% vs `baseline` 63%, verdict `PROVEN`, `examples/demo/.prove-it/demo/report.html` & SVG badge terbentuk) |
 | Eksperimen di git worktree sungguhan, hidden tests, cleanup | ✅ dites end-to-end dengan agent tiruan |
 | Flag `claude -p` dan `codex exec` | ✅ dicek ke CLI aslinya (v terbaru); format JSON hasil `claude -p` dicek ke output nyata |
-| Run dengan Claude/Codex yang login | ❌ belum — **wajib sebelum launch** (butuh kredit kamu) |
-| Windows / macOS | ⏳ CI setelah push |
+| Run dengan Claude/Codex yang login | ⚠️ Runner `command` terverifikasi end-to-end (2026-12-24); run nyata dengan akun/kredit Claude atau Codex kamu tetap perlu dijalankan manual sebelum launch |
+| Windows / macOS | ✅ Windows lokal (Node v24.21.0, Git 2.55.0) lulus 21/21 + demo pada 2026-12-24; matrix CI Ubuntu/macOS/Windows siap jalan saat push |
 
 ## Arsitektur
 

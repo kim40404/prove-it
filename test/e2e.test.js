@@ -142,6 +142,19 @@ test('non-git folders are copied, never modified', async () => {
   assert.ok(results.every((r) => r.passed), JSON.stringify(results.map((r) => r.error)));
   assert.equal(results[0].linesChanged, 2);
   assert.equal(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8'), 'original\n');
+
+  // A non-git subproject inside a parent git repo must also be copied, not turned into a parent worktree.
+  const parentRepo = makeRepo();
+  const sub = path.join(parentRepo, 'examples', 'subproject');
+  fs.mkdirSync(sub, { recursive: true });
+  fs.writeFileSync(path.join(sub, 'only-in-sub.txt'), 'v1\n');
+  const subCfg = normalizeConfig({
+    repo: sub, agent: 'command', agentCommand: 'node -e "require(\'fs\').writeFileSync(\'only-in-sub.txt\',\'v2\\n\')"', runsPerArm: 1,
+    arms: [{ name: 'baseline', type: 'baseline' }, { name: 'b2', type: 'files', files: {} }],
+    tasks: [{ id: 'sub', prompt: 'update', verify: `node -e "process.exit(require('fs').readFileSync('only-in-sub.txt','utf8').trim()==='v2'?0:1)"` }],
+  }, sub);
+  const subRes = await runExperiment(subCfg, { outDir: path.join(os.tmpdir(), 'prove-it-sub-out-' + Date.now()) });
+  assert.ok(subRes.results.every((r) => r.passed), JSON.stringify(subRes.results.map((r) => r.verifyOutput || r.error)));
 });
 
 test('cli: invalid config exits 2, help exits 0', async () => {
