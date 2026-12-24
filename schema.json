@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "prove-it config",
+  "type": "object",
+  "required": ["arms", "tasks"],
+  "properties": {
+    "repo": { "type": "string", "description": "Repository to test (default: folder of the config)" },
+    "agent": { "enum": ["claude", "codex", "command"] },
+    "agentCommand": { "type": "string" },
+    "model": { "type": ["string", "null"] },
+    "runsPerArm": { "type": "integer", "minimum": 1 },
+    "parallel": { "type": "integer", "minimum": 1 },
+    "timeoutSec": { "type": "integer", "minimum": 1 },
+    "verifyTimeoutSec": { "type": "integer", "minimum": 1 },
+    "setup": { "type": ["string", "null"] },
+    "linkNodeModules": { "type": "boolean" },
+    "isolateUserConfig": { "type": "boolean" },
+    "compareTo": { "type": ["string", "null"] },
+    "extraArgs": { "type": "array", "items": { "type": "string" } },
+    "strip": { "type": "array", "items": { "type": "string" } },
+    "arms": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object", "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "enum": ["baseline", "claude-md", "skill", "files"] },
+          "path": { "type": "string" },
+          "source": { "type": "string" },
+          "withClaudeMd": { "type": ["boolean", "string"] },
+          "files": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["prompt", "verify"],
+        "properties": {
+          "id": { "type": "string" },
+          "prompt": { "type": "string" },
+          "verify": { "type": "string" },
+          "base": { "type": "string" },
+          "timeoutSec": { "type": "integer" },
+          "verifyTimeoutSec": { "type": "integer" },
+          "hiddenTests": {
+            "type": "object", "required": ["ref", "paths"],
+            "properties": { "ref": { "type": "string" }, "paths": { "type": "array", "items": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  }
+}

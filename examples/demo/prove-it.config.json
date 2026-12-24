@@ -1,0 +1,15 @@
+{
+  "repo": "./project",
+  "agent": "command",
+  "agentCommand": "node {config_dir}/fake-agent.mjs",
+  "runsPerArm": 8,
+  "parallel": 2,
+  "timeoutSec": 60,
+  "arms": [
+    { "name": "baseline", "type": "baseline" },
+    { "name": "minimal-diff", "type": "skill", "source": "./skills/minimal-diff" }
+  ],
+  "tasks": [
+    { "id": "fix-slugify", "prompt": "Fix slugify() so that all checks in check.js pass.", "verify": "node check.js" }
+  ]
+}
