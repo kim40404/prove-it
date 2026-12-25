@@ -1,8 +1,15 @@
+import type { TaskSpec } from './config.js';
 import { git } from './util.js';
 
 const TEST_RE = /(^|\/)(tests?|__tests__|spec)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(go|py)$|(^|\/)test_[^/]+\.py$/i;
 
-export function isTestPath(p) {
+export interface TasksFromGitOptions {
+  count?: number;
+  verify?: string;
+  scan?: number;
+}
+
+export function isTestPath(p: string): boolean {
   return TEST_RE.test(p);
 }
 
@@ -13,9 +20,12 @@ export function isTestPath(p) {
  * - test files changed by the commit are hidden from the agent and restored before verification.
  * Only commits that touch both source and test files are used, so every task has a real check.
  */
-export async function tasksFromGit(repo, { count = 5, verify = 'npm test', scan = 200 } = {}) {
+export async function tasksFromGit(
+  repo: string,
+  { count = 5, verify = 'npm test', scan = 200 }: TasksFromGitOptions = {},
+): Promise<TaskSpec[]> {
   const logOut = await git(repo, 'log', '--no-merges', `-n${scan}`, '--format=%H%x1f%s%x1f%b%x1e');
-  const tasks = [];
+  const tasks: TaskSpec[] = [];
   for (const entry of logOut.split('\x1e').map((e) => e.trim()).filter(Boolean)) {
     if (tasks.length >= count) break;
     const [sha, subject, body] = entry.split('\x1f');

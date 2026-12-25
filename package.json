@@ -3,23 +3,41 @@
   "version": "0.1.0",
   "description": "A/B test any agent skill, CLAUDE.md or MCP on YOUR repo. One command, real numbers, confidence intervals, shareable badge.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema.json": "./schema.json",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "prove-it": "bin/prove-it.js"
   },
   "files": [
     "bin",
-    "src",
+    "dist",
     "skills",
     "schema.json",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run build",
     "test": "node --test",
+    "prepack": "npm run build",
     "demo": "node bin/prove-it.js run -c examples/demo/prove-it.config.json --out examples/demo/.prove-it/demo"
   },
   "engines": {
     "node": ">=18.17"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.80",
+    "typescript": "^5.8.3"
   },
   "keywords": [
     "claude-code",
@@ -30,7 +48,8 @@
     "ab-testing",
     "claude",
     "mcp",
-    "evals"
+    "evals",
+    "typescript"
   ],
   "license": "MIT",
   "author": "Kimsang Silalahi",

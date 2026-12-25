@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseClaudeJson, parseCodexJsonl, parseCommandStdout, claudeArgs } from '../src/runners.js';
-import { parseGithubSource } from '../src/workspace.js';
-import { normalizeConfig } from '../src/config.js';
-import { isTestPath } from '../src/tasks.js';
+import { parseClaudeJson, parseCodexJsonl, parseCommandStdout, claudeArgs } from '../dist/runners.js';
+import { parseGithubSource } from '../dist/workspace.js';
+import { normalizeConfig } from '../dist/config.js';
+import { isTestPath } from '../dist/tasks.js';
+import * as proveItApi from '../dist/index.js';
 
 test('parses claude -p --output-format json', () => {
   const out = JSON.stringify({ type: 'result', subtype: 'success', is_error: false, num_turns: 4, result: 'done', total_cost_usd: 0.1234,
@@ -73,4 +74,10 @@ test('config validation lists every problem', () => {
 test('test file detection', () => {
   for (const p of ['test/a.js', 'src/a.test.ts', 'pkg/__tests__/x.js', 'a_test.go', 'tests/test_x.py', 'src/b.spec.jsx']) assert.ok(isTestPath(p), p);
   for (const p of ['src/a.js', 'latest.js', 'contest/x.md']) assert.ok(!isTestPath(p), p);
+});
+
+test('public programmatic TypeScript API exports core entrypoints', () => {
+  for (const fn of ['runExperiment', 'analyze', 'analyzeResults', 'writeReports', 'generateReports', 'loadConfig', 'normalizeConfig', 'tasksFromGit', 'bootstrapDiff', 'wilson', 'judge']) {
+    assert.equal(typeof proveItApi[fn], 'function', `expected ${fn} to be exported as a function`);
+  }
 });

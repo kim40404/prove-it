@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mean, median, stdev, wilson, bootstrapDiff, judge } from '../src/stats.js';
+import { mean, median, stdev, wilson, bootstrapDiff, judge } from '../dist/stats.js';
 
 test('mean / median / stdev ignore non-numbers', () => {
   assert.equal(mean([1, 2, 3, null, NaN]), 2);

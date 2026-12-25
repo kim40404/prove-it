@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { normalizeConfig } from '../src/config.js';
-import { runExperiment } from '../src/run.js';
-import { tasksFromGit } from '../src/tasks.js';
-import { main } from '../src/cli.js';
+import { normalizeConfig } from '../dist/config.js';
+import { runExperiment } from '../dist/run.js';
+import { tasksFromGit } from '../dist/tasks.js';
+import { main } from '../dist/cli.js';
 
 process.env.PROVE_IT_QUIET = '1';
 const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' }).trim();

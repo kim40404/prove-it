@@ -1,2 +1,4 @@
 node_modules/
+dist/
 .prove-it/
+examples/demo/.prove-it/

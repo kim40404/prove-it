@@ -1,32 +1,79 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { METRICS } from './analyze.js';
+import {
+  METRICS,
+  type ArmSummary,
+  type ExperimentAnalysis,
+  type MetricComparison,
+  type MetricFormat,
+  type MetricKey,
+  type MetricSpec,
+  type RunRecord,
+  type VerdictKind,
+} from './analyze.js';
+import type { OutcomeJudgment } from './stats.js';
 import { escapeHtml as h } from './util.js';
 
-export function fmt(v, kind) {
+export interface ArmMeta {
+  name: string;
+  type: string;
+  source: string | null;
+}
+
+export interface ExperimentMeta {
+  agent: string;
+  model?: string | null;
+  tasks: number;
+  runsPerArm: number;
+  arms?: ArmMeta[];
+  date: string;
+  version?: number;
+}
+
+export interface WrittenReports {
+  md: string;
+  badges: Record<string, string>;
+}
+
+export function fmt(v: number | null | undefined, kind: MetricFormat | string): string {
   if (v == null || Number.isNaN(v)) return '—';
   switch (kind) {
-    case 'pct': return `${(v * 100).toFixed(0)}%`;
-    case 'usd': return `$${v.toFixed(v < 1 ? 3 : 2)}`;
-    case 'int': return Math.round(v).toLocaleString('en-US');
-    case 'ms': return v >= 60000 ? `${(v / 60000).toFixed(1)}m` : `${(v / 1000).toFixed(1)}s`;
-    default: return String(v);
+    case 'pct':
+      return `${(v * 100).toFixed(0)}%`;
+    case 'usd':
+      return `$${v.toFixed(v < 1 ? 3 : 2)}`;
+    case 'int':
+      return Math.round(v).toLocaleString('en-US');
+    case 'ms':
+      return v >= 60000 ? `${(v / 60000).toFixed(1)}m` : `${(v / 1000).toFixed(1)}s`;
+    default:
+      return String(v);
   }
 }
 
-function fmtDelta(c, m) {
-  if (c.diff == null) return '—';
+function fmtDelta(c: MetricComparison, m: MetricSpec): string {
+  if (c.diff == null || c.lo == null || c.hi == null) return '—';
   if (m.key === 'passed') {
-    const s = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}`;
+    const s = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(0)}`;
     return `${s(c.diff)} pts [${s(c.lo)}, ${s(c.hi)}]`;
   }
   const rel = c.rel != null ? `${c.rel >= 0 ? '+' : '−'}${Math.abs(c.rel * 100).toFixed(0)}%` : fmt(c.diff, m.fmt);
   return `${rel} [${fmtSigned(c.lo, m.fmt)}, ${fmtSigned(c.hi, m.fmt)}]`;
 }
-function fmtSigned(v, kind) { return (v >= 0 ? '+' : '−') + fmt(Math.abs(v), kind); }
 
-const VERDICT_COLOR = { PROVEN: '#16a34a', MIXED: '#d97706', INCONCLUSIVE: '#6b7280', WORSE: '#dc2626', HURTS: '#dc2626' };
-const VERDICT_TEXT = {
+function fmtSigned(v: number, kind: MetricFormat): string {
+  return (v >= 0 ? '+' : '−') + fmt(Math.abs(v), kind);
+}
+
+const VERDICT_COLOR: Record<VerdictKind, string> = {
+  PROVEN: '#16a34a',
+  MIXED: '#d97706',
+  INCONCLUSIVE: '#6b7280',
+  WORSE: '#dc2626',
+  HURTS: '#dc2626',
+};
+
+const VERDICT_TEXT: Record<VerdictKind, string> = {
   PROVEN: 'Measurably better, with no significant regression.',
   MIXED: 'Better on some metrics, worse on others.',
   INCONCLUSIVE: 'No difference that survives the 95% confidence interval. Add runs or tasks.',
@@ -34,7 +81,7 @@ const VERDICT_TEXT = {
   HURTS: 'Pass rate is significantly lower. This makes your agent worse.',
 };
 
-function armValue(summary, m) {
+function armValue(summary: ArmSummary, m: MetricSpec): string {
   if (m.key === 'passed') {
     const p = summary.passRate;
     return p.p == null ? '—' : `${fmt(p.p, 'pct')} <span class="ci">[${fmt(p.lo, 'pct')}–${fmt(p.hi, 'pct')}]</span>`;
@@ -42,11 +89,14 @@ function armValue(summary, m) {
   return fmt(summary[m.key].mean, m.fmt);
 }
 
-export function renderMarkdown(analysis, meta) {
+export function renderMarkdown(analysis: ExperimentAnalysis, meta: ExperimentMeta): string {
   const { arms, summary, comparisons, compareTo } = analysis;
-  const lines = [];
+  const lines: string[] = [];
   lines.push(`# prove-it report`, '');
-  lines.push(`Agent: \`${meta.agent}\`${meta.model ? ` (${meta.model})` : ''} · ${meta.tasks} tasks × ${meta.runsPerArm} runs × ${arms.length} arms = ${analysis.totalRuns} runs · ${meta.date}`, '');
+  lines.push(
+    `Agent: \`${meta.agent}\`${meta.model ? ` (${meta.model})` : ''} · ${meta.tasks} tasks × ${meta.runsPerArm} runs × ${arms.length} arms = ${analysis.totalRuns} runs · ${meta.date}`,
+    '',
+  );
   for (const [name, c] of Object.entries(comparisons)) {
     lines.push(`**${name}** vs **${compareTo}**: **${c.verdict}** — ${c.headline}`, '');
   }
@@ -60,49 +110,83 @@ export function renderMarkdown(analysis, meta) {
   lines.push(`| Metric | ${others.map((a) => `\`${a}\``).join(' | ')} |`);
   lines.push(`|---|${others.map(() => '---').join('|')}|`);
   for (const m of METRICS) {
-    lines.push(`| ${m.label} | ${others.map((a) => `${fmtDelta(comparisons[a][m.key], m)} ${icon(comparisons[a][m.key].outcome)}`).join(' | ')} |`);
+    lines.push(
+      `| ${m.label} | ${others.map((a) => `${fmtDelta(comparisons[a][m.key], m)} ${icon(comparisons[a][m.key].outcome)}`).join(' | ')} |`,
+    );
   }
   lines.push('', '✅ significantly better · ❌ significantly worse · ➖ not significant', '');
   return lines.join('\n');
 }
 
-function icon(o) { return o === 'better' ? '✅' : o === 'worse' ? '❌' : '➖'; }
+function icon(o: OutcomeJudgment): string {
+  return o === 'better' ? '✅' : o === 'worse' ? '❌' : '➖';
+}
 
-export function renderHtml(analysis, meta, results) {
+export function renderHtml(
+  analysis: ExperimentAnalysis,
+  meta: ExperimentMeta,
+  results: ReadonlyArray<RunRecord>,
+): string {
   const { arms, summary, comparisons, compareTo, perTask } = analysis;
-  const maxOf = (key) => Math.max(1e-9, ...arms.map((a) => (key === 'passed' ? summary[a].passRate.p || 0 : summary[a][key].mean || 0)));
+  const maxOf = (key: MetricKey): number =>
+    Math.max(1e-9, ...arms.map((a) => (key === 'passed' ? summary[a].passRate.p || 0 : summary[a][key].mean || 0)));
   const bars = METRICS.map((m) => {
     const max = maxOf(m.key);
-    const rows = arms.map((a) => {
-      const v = m.key === 'passed' ? summary[a].passRate.p : summary[a][m.key].mean;
-      const w = v == null ? 0 : Math.max(1, (v / max) * 100);
-      return `<div class="bar-row"><span class="bar-label">${h(a)}</span><div class="bar-track"><div class="bar ${a === compareTo ? 'ref' : ''}" style="width:${w.toFixed(1)}%"></div></div><span class="bar-val">${m.key === 'passed' ? fmt(v, 'pct') : fmt(v, m.fmt)}</span></div>`;
-    }).join('');
+    const rows = arms
+      .map((a) => {
+        const v = m.key === 'passed' ? summary[a].passRate.p : summary[a][m.key].mean;
+        const w = v == null ? 0 : Math.max(1, (v / max) * 100);
+        return `<div class="bar-row"><span class="bar-label">${h(a)}</span><div class="bar-track"><div class="bar ${a === compareTo ? 'ref' : ''}" style="width:${w.toFixed(1)}%"></div></div><span class="bar-val">${m.key === 'passed' ? fmt(v, 'pct') : fmt(v, m.fmt)}</span></div>`;
+      })
+      .join('');
     return `<div class="chart"><h3>${h(m.label)} <small>${m.lowerIsBetter ? 'lower is better' : 'higher is better'}</small></h3>${rows}</div>`;
   }).join('');
 
-  const cards = Object.entries(comparisons).map(([name, c]) => `
+  const cards = Object.entries(comparisons)
+    .map(
+      ([name, c]) => `
     <div class="card" style="border-color:${VERDICT_COLOR[c.verdict]}">
       <div class="verdict" style="background:${VERDICT_COLOR[c.verdict]}">${c.verdict}</div>
       <h2>${h(name)} <small>vs ${h(compareTo)}</small></h2>
       <p class="headline">${h(c.headline)}</p>
       <p class="muted">${VERDICT_TEXT[c.verdict]}</p>
-    </div>`).join('');
+    </div>`,
+    )
+    .join('');
 
   const others = arms.filter((a) => a !== compareTo);
-  const deltaRows = METRICS.map((m) => `<tr><td>${h(m.label)}</td>${others.map((a) => {
-    const c = comparisons[a][m.key];
-    return `<td class="${c.outcome}">${h(fmtDelta(c, m))}</td>`;
-  }).join('')}</tr>`).join('');
+  const deltaRows = METRICS.map(
+    (m) =>
+      `<tr><td>${h(m.label)}</td>${others
+        .map((a) => {
+          const c = comparisons[a][m.key];
+          return `<td class="${c.outcome}">${h(fmtDelta(c, m))}</td>`;
+        })
+        .join('')}</tr>`,
+  ).join('');
 
-  const armRows = METRICS.map((m) => `<tr><td>${h(m.label)}</td>${arms.map((a) => `<td>${armValue(summary[a], m)}</td>`).join('')}</tr>`).join('');
+  const armRows = METRICS.map(
+    (m) => `<tr><td>${h(m.label)}</td>${arms.map((a) => `<td>${armValue(summary[a], m)}</td>`).join('')}</tr>`,
+  ).join('');
 
-  const taskRows = perTask.map((t) => `<tr><td><code>${h(t.id)}</code></td>${arms.map((a) => {
-    const x = t.arms[a];
-    return `<td>${x.passes}/${x.runs} pass · ${fmt(x.costUsd, 'usd')} · ${fmt(x.linesChanged, 'int')} lines</td>`;
-  }).join('')}</tr>`).join('');
+  const taskRows = perTask
+    .map(
+      (t) =>
+        `<tr><td><code>${h(t.id)}</code></td>${arms
+          .map((a) => {
+            const x = t.arms[a];
+            return `<td>${x.passes}/${x.runs} pass · ${fmt(x.costUsd, 'usd')} · ${fmt(x.linesChanged, 'int')} lines</td>`;
+          })
+          .join('')}</tr>`,
+    )
+    .join('');
 
-  const runRows = results.map((r) => `<tr class="${r.passed ? 'pass' : 'fail'}"><td><code>${h(r.task)}</code></td><td>${h(r.arm)}</td><td>${r.run}</td><td>${r.passed ? 'PASS' : r.error ? 'ERROR' : 'FAIL'}</td><td>${fmt(r.costUsd, 'usd')}</td><td>${fmt(r.totalTokens, 'int')}</td><td>${fmt(r.linesChanged, 'int')}</td><td>${fmt(r.durationMs, 'ms')}</td><td>${r.patch ? `<details><summary>diff</summary><pre>${h(r.patch.slice(0, 6000))}</pre></details>` : ''}${r.error ? `<details><summary>error</summary><pre>${h(r.error)}</pre></details>` : ''}${r.verifyOutput ? `<details><summary>verify</summary><pre>${h(r.verifyOutput)}</pre></details>` : ''}</td></tr>`).join('');
+  const runRows = results
+    .map(
+      (r) =>
+        `<tr class="${r.passed ? 'pass' : 'fail'}"><td><code>${h(r.task)}</code></td><td>${h(r.arm)}</td><td>${r.run}</td><td>${r.passed ? 'PASS' : r.error ? 'ERROR' : 'FAIL'}</td><td>${fmt(r.costUsd, 'usd')}</td><td>${fmt(r.totalTokens, 'int')}</td><td>${fmt(r.linesChanged, 'int')}</td><td>${fmt(r.durationMs, 'ms')}</td><td>${r.patch ? `<details><summary>diff</summary><pre>${h(r.patch.slice(0, 6000))}</pre></details>` : ''}${r.error ? `<details><summary>error</summary><pre>${h(r.error)}</pre></details>` : ''}${r.verifyOutput ? `<details><summary>verify</summary><pre>${h(r.verifyOutput)}</pre></details>` : ''}</td></tr>`,
+    )
+    .join('');
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>prove-it report</title>
@@ -141,18 +225,25 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 }
 
 /** Shields-style SVG badge. */
-export function renderBadge(label, message, color) {
-  const w = (s) => Math.round(s.length * 6.6 + 12);
-  const lw = w(label), mw = w(message), tw = lw + mw;
+export function renderBadge(label: string, message: string, color: string): string {
+  const w = (s: string) => Math.round(s.length * 6.6 + 12);
+  const lw = w(label);
+  const mw = w(message);
+  const tw = lw + mw;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${tw}" height="20" role="img" aria-label="${h(label)}: ${h(message)}"><title>${h(label)}: ${h(message)}</title><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="${tw}" height="20" rx="3" fill="#fff"/></clipPath><g clip-path="url(#r)"><rect width="${lw}" height="20" fill="#555"/><rect x="${lw}" width="${mw}" height="20" fill="${color}"/><rect width="${tw}" height="20" fill="url(#s)"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="${lw / 2}" y="14">${h(label)}</text><text x="${lw + mw / 2}" y="14">${h(message)}</text></g></svg>`;
 }
 
-export function writeReports(outDir, analysis, meta, results) {
+export function writeReports(
+  outDir: string,
+  analysis: ExperimentAnalysis,
+  meta: ExperimentMeta,
+  results: ReadonlyArray<RunRecord>,
+): WrittenReports {
   const md = renderMarkdown(analysis, meta);
   fs.writeFileSync(path.join(outDir, 'report.md'), md);
   fs.writeFileSync(path.join(outDir, 'report.html'), renderHtml(analysis, meta, results));
   fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ meta, analysis }, null, 2));
-  const badges = {};
+  const badges: Record<string, string> = {};
   for (const [name, c] of Object.entries(analysis.comparisons)) {
     const file = path.join(outDir, `badge-${name.replace(/[^a-z0-9_-]+/gi, '-')}.svg`);
     const runs = c.headline.match(/(\d+) runs$/)?.[1] || '0';
@@ -162,3 +253,6 @@ export function writeReports(outDir, analysis, meta, results) {
   }
   return { md, badges };
 }
+
+/** Alias for programmatic TypeScript API ergonomics. */
+export const generateReports = writeReports;
