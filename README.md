@@ -7,6 +7,8 @@
 Statistical A/B benchmarking harness for coding-agent instructions, skills, rules, and MCP configurations — isolated in ephemeral git worktrees, verified against held-out tests from your real commit history, and scored with seeded 95% confidence intervals.
 
 [![CI](https://github.com/kim40404/prove-it/actions/workflows/ci.yml/badge.svg)](https://github.com/kim40404/prove-it/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/prove-it-cli?color=cb3837&logo=npm)](https://www.npmjs.com/package/prove-it-cli)
+[![Live Showcase](https://img.shields.io/badge/live%20demo-vercel-000000?logo=vercel)](https://kimsang-agent-suite.vercel.app/#prove-it)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-16a34a)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518.17-339933?logo=node.js&logoColor=white)
