@@ -14,8 +14,8 @@ Statistical A/B benchmarking harness for coding-agent instructions, skills, rule
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](./LICENSE)
 
 ```bash
-npx prove-it init --from-git 5 --verify "npm test" --skill DietrichGebert/ponytail/skills/ponytail
-npx prove-it run --runs 5 --parallel 2
+npx prove-it-cli init --from-git 5 --verify "npm test" --skill DietrichGebert/ponytail/skills/ponytail
+npx prove-it-cli run --runs 5 --parallel 2
 ```
 
 </div>
@@ -123,7 +123,7 @@ Every experiment writes an immutable artifact bundle to `.prove-it/<timestamp>/`
 - **`report.md`** — GFM summary table ready to paste directly into pull requests, ADRs, or issue threads.
 - **`badge-<arm>.svg`** — Dependency-free Shields-style SVG verdict badge for skill repositories and internal docs.
 - **`summary.json`** — Normalized metadata, per-arm Wilson/mean/median/stdev statistics, and bootstrap comparison intervals.
-- **`results.jsonl`** — Append-only stream of raw `RunRecord` entries (one JSON object per completed cell). Re-render reports anytime via `npx prove-it report <dir>`.
+- **`results.jsonl`** — Append-only stream of raw `RunRecord` entries (one JSON object per completed cell). Re-render reports anytime via `npx prove-it-cli report <dir>`.
 
 Try the zero-cost offline demo locally (uses a deterministic simulated agent — no API keys or network calls):
 
@@ -141,7 +141,7 @@ npm run demo
 ### 1. Generate SWE-bench-style tasks from your git history (recommended)
 
 ```bash
-npx prove-it init --from-git 5 --verify "npm test" --skill DietrichGebert/ponytail/skills/ponytail
+npx prove-it-cli init --from-git 5 --verify "npm test" --skill DietrichGebert/ponytail/skills/ponytail
 ```
 
 `prove-it` scans your commit log for recent non-merge commits that modified **both implementation and test files**, sets each task's base to the commit's parent, derives the prompt from the commit message, and holds out the commit's test files until verification.
@@ -149,7 +149,7 @@ npx prove-it init --from-git 5 --verify "npm test" --skill DietrichGebert/ponyta
 ### 2. Preview the execution matrix and budget
 
 ```bash
-npx prove-it plan
+npx prove-it-cli plan
 ```
 
 Displays resolved repository paths, active arms, task IDs, parallelism, and total agent sessions (`tasks × arms × runsPerArm`) before spending a cent.
@@ -157,7 +157,7 @@ Displays resolved repository paths, active arms, task IDs, parallelism, and tota
 ### 3. Run the experiment
 
 ```bash
-npx prove-it run --runs 5 --parallel 2
+npx prove-it-cli run --runs 5 --parallel 2
 ```
 
 Your working tree is never touched; every cell executes in an isolated temporary worktree and cleans up automatically upon completion.
@@ -565,7 +565,7 @@ jobs:
       - name: Execute A/B experiment
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: npx prove-it run -c prove-it.config.json --out .prove-it/ci-run
+        run: npx prove-it-cli run -c prove-it.config.json --out .prove-it/ci-run
 
       - name: Post Markdown summary to GitHub Step Summary
         if: always()
