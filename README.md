@@ -10,7 +10,7 @@ Statistical A/B benchmarking harness for coding-agent instructions, skills, rule
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-16a34a)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518.17-339933?logo=node.js&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-22%20passing-16a34a)
+![Tests](https://img.shields.io/badge/tests-23%20passing-16a34a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](./LICENSE)
 
 ```bash
@@ -30,8 +30,29 @@ npx prove-it run --runs 5 --parallel 2
 
 ---
 
+## In Plain English — What Problem Does This Solve?
+
+### The Real Problem
+
+Developers constantly drop trending `CLAUDE.md` files, Cursor rules, MCP servers, or agent skills into their repos because a post claimed *"50% fewer tokens"* or *"10x cleaner code."* In practice, unverified instructions frequently bloat every prompt, confuse the agent on *your* specific architecture, or silently break tasks — and trying one prompt by hand proves nothing because AI outputs change on every run.
+
+### How `prove-it` Solves It
+
+`prove-it` runs a clean, blind A/B test using **real bugfixes and features mined straight from your own git history**:
+
+1. Spins up disposable git copies of your repo (your current branch and uncommitted files are never touched).
+2. Runs your coding agent multiple times **without** the instruction (`baseline`) vs. **with** the new skill or `CLAUDE.md`.
+3. Grades every attempt against held-out tests the agent was not allowed to see or edit, then filters out random LLM luck.
+
+### What You Get in One Command
+
+A clear, honest engineering verdict — **`PROVEN`** (keep it), **`MIXED`** (trade-offs), **`INCONCLUSIVE`** (needs more runs), **`WORSE`** (wastes tokens/time), or **`HURTS`** (breaks code) — complete with pass rates, exact dollar and token spend, lines-of-code diffs, an interactive `report.html`, a PR-ready `report.md`, and a shareable SVG badge.
+
+---
+
 ## Table of Contents
 
+- [In Plain English — What Problem Does This Solve?](#in-plain-english--what-problem-does-this-solve)
 - [Why `prove-it` Exists](#why-prove-it-exists)
 - [Before vs. After](#before-vs-after)
 - [Sample Output & Artifacts](#sample-output--artifacts)
@@ -42,6 +63,7 @@ npx prove-it run --runs 5 --parallel 2
 - [Configuration & JSON Schema Reference](#configuration--json-schema-reference)
 - [Full CLI Reference](#full-cli-reference)
 - [Programmatic TypeScript API](#programmatic-typescript-api)
+- [Python Agent Adapter & JSONL Inspector](#python-agent-adapter--jsonl-inspector)
 - [CI/CD Skill Regression Gate Recipe](#cicd-skill-regression-gate-recipe)
 - [Experimental Design Best Practices](#experimental-design-best-practices)
 - [In-Agent Skill Usage](#in-agent-skill-usage)
@@ -461,9 +483,57 @@ const costDelta = bootstrapDiff([0.12, 0.14, 0.11, 0.13], [0.06, 0.07, 0.06, 0.0
 
 ---
 
+## Python Agent Adapter & JSONL Inspector
+
+Benchmarking a custom Python agent (LangGraph, DSPy, LiteLLM, CrewAI, or an internal SDK loop) on a `pytest` codebase? [`python/prove_it_adapter.py`](./python/prove_it_adapter.py) provides a zero-dependency, type-annotated Python 3.9+ bridge matching `prove-it`'s `"agent": "command"` contract plus an offline `results.jsonl` statistical inspector:
+
+```python
+# agent_runner.py — wrap any Python agent callable for prove-it
+from pathlib import Path
+from python.prove_it_adapter import run_callable_agent
+
+def solve_task(prompt: str, workdir: Path) -> dict:
+    # Run your LangGraph / DSPy / LiteLLM / CrewAI agent inside the isolated worktree (`workdir`)
+    resp = my_langgraph_agent.invoke({"prompt": prompt, "repo": str(workdir)})
+    return {
+        "cost_usd": resp.cost_usd,
+        "input_tokens": resp.input_tokens,
+        "output_tokens": resp.output_tokens,
+        "turns": resp.steps,
+    }
+
+if __name__ == "__main__":
+    run_callable_agent(solve_task)
+```
+
+- **`emit_metrics(cost_usd, input_tokens, output_tokens, turns)`** — Flushes the exact single-line JSON telemetry payload parsed by `prove-it`'s `command` runner.
+- **`run_callable_agent(fn)`** — Reads `PROVE_IT_PROMPT` / `PROVE_IT_PROMPT_FILE` and `PROVE_IT_WORKDIR`, switches into the isolated worktree safely, invokes `fn`, and emits final telemetry automatically.
+- **`build_pytest_config(tasks, ...)`** — Generates a schema-valid `prove-it.config.json` tailored for Python repositories (`"linkNodeModules": false`, `"verify": "pytest -q"`).
+- **`summarize_results_jsonl(path)` & CLI** — Computes per-arm pass rates, 95% Wilson intervals, mean USD cost, mean tokens, and mean diff lines directly from `results.jsonl`:
+
+```bash
+python python/prove_it_adapter.py --inspect .prove-it/latest/results.jsonl
+python python/prove_it_adapter.py --inspect .prove-it/latest/results.jsonl --json
+python python/prove_it_adapter.py --self-test
+```
+
+---
+
 ## CI/CD Skill Regression Gate Recipe
 
-If you maintain an open-source skill repository or an internal engineering `CLAUDE.md`, run `prove-it` on pull requests or nightly schedules to block prompt regressions (`HURTS` / `WORSE`) and publish HTML + SVG artifacts:
+If you maintain an open-source skill repository or an internal engineering `CLAUDE.md`, run `prove-it` on pull requests or nightly schedules to block prompt regressions (`HURTS` / `WORSE`) and publish HTML + SVG artifacts.
+
+`prove-it` includes a ready-to-run Bash gate at [`scripts/prove-ci-gate.sh`](./scripts/prove-ci-gate.sh) that executes the benchmark (or evaluates an existing output directory with `--skip-run`), posts `report.md` to `$GITHUB_STEP_SUMMARY`, and exits `1` on `HURTS` or `WORSE` (or requires `PROVEN` when `--require-proven` is passed):
+
+```bash
+# Run benchmark + enforce non-regression gate in one step:
+./scripts/prove-ci-gate.sh -c prove-it.config.json -o .prove-it/ci-run
+
+# Or inspect an already-completed run directory (strict mode requires PROVEN):
+./scripts/prove-ci-gate.sh --skip-run -o .prove-it/ci-run --require-proven
+```
+
+Full GitHub Actions workflow:
 
 ```yaml
 name: Skill Benchmark Gate
@@ -509,18 +579,7 @@ jobs:
           path: .prove-it/ci-run/
 
       - name: Enforce statistical non-regression gate
-        run: |
-          node --input-type=module -e '
-            import fs from "node:fs";
-            const { analysis } = JSON.parse(fs.readFileSync(".prove-it/ci-run/summary.json", "utf8"));
-            for (const [arm, cmp] of Object.entries(analysis.comparisons)) {
-              console.log(`${arm}: ${cmp.verdict} — ${cmp.headline}`);
-              if (cmp.verdict === "HURTS" || cmp.verdict === "WORSE") {
-                console.error(`Regression gate failed: arm "${arm}" verdict is ${cmp.verdict}`);
-                process.exit(1);
-              }
-            }
-          '
+        run: ./scripts/prove-ci-gate.sh --skip-run -o .prove-it/ci-run
 ```
 
 ---
@@ -552,11 +611,11 @@ mkdir -p .claude/skills && cp -r /tmp/prove-it/skills/prove-it .claude/skills/
 npm install          # installs devDependencies only (typescript + @types/node; 0 runtime deps)
 npm run typecheck    # strict TypeScript verification (tsc --noEmit)
 npm run build        # compiles src/*.ts -> dist/*.js + .d.ts + source maps
-npm test             # builds & runs all 22 unit + real git-worktree E2E tests
+npm test             # builds & runs all 23 unit + real git-worktree E2E + Python adapter tests
 npm run demo         # executes the 16-run offline simulated experiment
 ```
 
-**Requirements:** Node.js ≥ 18.17, Git ≥ 2.20. Verified across Ubuntu, macOS, and Windows on Node 18, 20, and 22.
+**Requirements:** Node.js ≥ 18.17, Git ≥ 2.20 (plus optional Python ≥ 3.9 for `python/prove_it_adapter.py`). Verified across Ubuntu, macOS, and Windows on Node 18, 20, and 22. See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for architecture details, statistical invariance rules, and instructions on adding new agent runners.
 
 ---
 

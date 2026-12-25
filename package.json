@@ -19,6 +19,8 @@
   "files": [
     "bin",
     "dist",
+    "python",
+    "scripts",
     "skills",
     "schema.json",
     "README.md",

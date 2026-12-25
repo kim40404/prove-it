@@ -1,0 +1,70 @@
+name: Bug Report
+description: Report a bug in prove-it's CLI, worktree isolation, agent runners, or statistical reporting
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report! Please strip any API keys or proprietary source code from logs before submitting.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the unexpected behavior.
+      placeholder: "Running `npx prove-it run` with a GitHub skill subpath failed during worktree setup..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction / prove-it.config.json
+      description: Paste your sanitized `prove-it.config.json` and the exact CLI command you ran.
+      render: json
+      placeholder: |
+        {
+          "agent": "claude",
+          "runsPerArm": 3,
+          "arms": [
+            { "name": "baseline", "type": "baseline" }
+          ],
+          "tasks": []
+        }
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - macOS
+        - Windows (PowerShell / CMD)
+        - Windows (WSL2 / Git Bash)
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Environment versions (Node, Git, prove-it, Agent CLI)
+      placeholder: "Node v22.11.0, git 2.47.0, prove-it 0.1.0, claude-code 1.0.x"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Terminal output or results.jsonl error entry
+      render: text

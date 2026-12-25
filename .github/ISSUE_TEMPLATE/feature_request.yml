@@ -1,0 +1,41 @@
+name: Feature Request
+description: Propose a new agent runner, statistical capability, CI integration, or ergonomic improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Agent Runner (Cursor CLI, Gemini CLI, Aider, Python frameworks)
+        - Statistical Engine & Verdicts
+        - Git History Task Extraction (--from-git)
+        - Workspace Isolation & Arm Setup
+        - HTML / Markdown / Badge Reporting & CI Gates
+        - Programmatic TypeScript / Python Adapter API
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Engineering Use Case
+      description: What benchmarking workflow is currently difficult, manual, or impossible?
+      placeholder: "We run Gemini CLI in monorepos and want native JSON token/cost parsing without a custom command wrapper..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI flags, config fields, or behavior you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: invariants
+    attributes:
+      label: Isolation & Statistical Considerations (Optional)
+      description: Does this affect worktree hygiene, zero runtime dependencies, or confidence interval determinism?

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseClaudeJson, parseCodexJsonl, parseCommandStdout, claudeArgs } from '../dist/runners.js';
 import { parseGithubSource } from '../dist/workspace.js';
 import { normalizeConfig } from '../dist/config.js';
@@ -80,4 +83,37 @@ test('public programmatic TypeScript API exports core entrypoints', () => {
   for (const fn of ['runExperiment', 'analyze', 'analyzeResults', 'writeReports', 'generateReports', 'loadConfig', 'normalizeConfig', 'tasksFromGit', 'bootstrapDiff', 'wilson', 'judge']) {
     assert.equal(typeof proveItApi[fn], 'function', `expected ${fn} to be exported as a function`);
   }
+});
+
+function detectPython3() {
+  for (const bin of ['python3', 'python']) {
+    const res = spawnSync(bin, ['--version'], { encoding: 'utf8', windowsHide: true });
+    if (res.status === 0 && !res.error && /Python\s+3\./i.test(`${res.stdout || ''}${res.stderr || ''}`)) {
+      return bin;
+    }
+  }
+  return null;
+}
+
+test('python adapter --self-test and stdout JSON telemetry contract', (t) => {
+  const py = detectPython3();
+  if (!py) {
+    t.skip('No working Python 3 interpreter found');
+    return;
+  }
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const adapter = path.join(repoRoot, 'python', 'prove_it_adapter.py');
+  const selfTestOut = execFileSync(py, [adapter, '--self-test'], { encoding: 'utf8', windowsHide: true });
+  assert.match(selfTestOut, /prove_it_adapter self-test: OK/);
+
+  const emitted = execFileSync(
+    py,
+    [adapter, '--emit', '--cost-usd', '0.042', '--input-tokens', '1250', '--output-tokens', '310', '--turns', '3'],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  const parsed = parseCommandStdout(`agent log line\n${emitted}`);
+  assert.equal(parsed.costUsd, 0.042);
+  assert.equal(parsed.inputTokens, 1250);
+  assert.equal(parsed.outputTokens, 310);
+  assert.equal(parsed.turns, 3);
 });

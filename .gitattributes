@@ -1,2 +1,4 @@
 examples/** linguist-documentation=true
 test/** linguist-vendored=true
+scripts/*.sh text eol=lf
+*.py text eol=lf
