@@ -459,7 +459,7 @@ prove-it init     [-c FILE] [--from-git N] [--verify CMD] [--skill SOURCE] [--fo
 prove-it validate [-c FILE]
 prove-it plan     [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2]
 prove-it run      [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2] [--out DIR] [--keep]
-prove-it report   <results-dir>
+prove-it report   <results-dir> [--format markdown]
 prove-it mcp
 prove-it --help | --version
 ```
@@ -484,6 +484,7 @@ prove-it --help | --version
 | `run --out DIR` | Writes artifacts to `DIR` instead of `<repo>/.prove-it/<timestamp>`. |
 | `run --keep` | Preserves temporary workspace directories on disk after completion and records `workspace` paths in `results.jsonl` for post-mortem debugging. |
 | `report <dir>` | Recomputes statistical analysis and regenerates `report.html`, `report.md`, `summary.json`, and `badge-*.svg` from an existing `results.jsonl` + `config.json`. |
+| `report <dir> --format markdown` | Prints a compact PR comment with pass rates, confidence intervals, cost changes and verdicts. Redirect stdout to a file or `"$GITHUB_STEP_SUMMARY"`. Saved reports stay untouched. |
 
 **Exit Codes:**
 - `0` — Command completed cleanly (note: `run` exits `0` regardless of whether the statistical verdict is `PROVEN` or `HURTS`; inspect `summary.json` in CI gates as shown below).

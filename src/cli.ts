@@ -9,7 +9,7 @@ import {
   type ProveItConfig,
   type TaskSpec,
 } from './config.js';
-import { writeReports, type ExperimentMeta } from './report.js';
+import { renderMarkdownSummary, writeReports, type ExperimentMeta } from './report.js';
 import { runExperiment, planCells, loadResults } from './run.js';
 import { tasksFromGit } from './tasks.js';
 import { isGitRepo } from './workspace.js';
@@ -31,6 +31,7 @@ export interface ParsedCliArgs {
   model?: boolean | string;
   tasks?: boolean | string;
   out?: boolean | string;
+  format?: boolean | string;
   keep?: boolean | string;
   [key: string]: string | boolean | string[] | undefined;
 }
@@ -44,7 +45,7 @@ Usage
   prove-it plan     [-c prove-it.config.json]
   prove-it run      [-c prove-it.config.json] [--runs N] [--parallel N] [--agent claude|codex|command]
                     [--skill owner/repo/path] [--out DIR] [--keep]
-  prove-it report   <results-dir>
+  prove-it report   <results-dir> [--format markdown]
   prove-it mcp
   prove-it --help | --version
 
@@ -214,10 +215,18 @@ async function cmdRun(args: ParsedCliArgs): Promise<number> {
 }
 
 function cmdReport(args: ParsedCliArgs): number {
+  if (args.format !== undefined && args.format !== 'markdown') {
+    console.error('Use --format markdown to print a PR summary.');
+    return 2;
+  }
   const dir = path.resolve(args._[1] || '.');
   const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')) as ProveItConfig;
   const results = loadResults(dir);
   const analysis = analyze(results, cfg);
+  if (args.format === 'markdown') {
+    console.log(renderMarkdownSummary(analysis));
+    return 0;
+  }
   const meta: ExperimentMeta = {
     agent: cfg.agent,
     model: cfg.model,

@@ -89,6 +89,41 @@ function armValue(summary: ArmSummary, m: MetricSpec): string {
   return fmt(summary[m.key].mean, m.fmt);
 }
 
+function plainArmValue(summary: ArmSummary, metric: MetricSpec): string {
+  return armValue(summary, metric).replace(/<[^>]+>/g, '');
+}
+
+/** A self-contained PR comment, without local paths or links to generated files. */
+export function renderMarkdownSummary({ arms, summary, comparisons, compareTo }: ExperimentAnalysis): string {
+  const label = (name: string) => h(name).replace(/[\r\n]+/g, ' ')
+    .replace(/[\\|`*_[\]~@]/g, ch => `&#${ch.charCodeAt(0)};`);
+  const badges: Record<VerdictKind, string> = {
+    PROVEN: '🟢', MIXED: '🟡', INCONCLUSIVE: '⚪', WORSE: '🔴', HURTS: '🔴',
+  };
+  const pass = METRICS.find(m => m.key === 'passed')!;
+  const lines = [
+    `### prove-it · changes vs ${label(compareTo)}`,
+    '',
+    '| Arm | Pass rate (95% Wilson CI) | Δ pass rate (95% bootstrap CI) | Δ cost per run (95% bootstrap CI) |',
+    '| --- | ---: | ---: | ---: |',
+  ];
+  const verdicts: string[] = [];
+  for (const name of arms) {
+    const rate = plainArmValue(summary[name], pass);
+    const comparison = name === compareTo ? undefined : comparisons[name];
+    const delta = comparison ? fmtDelta(comparison.passed, pass) : '—';
+    const cost = comparison?.costUsd;
+    const change = cost?.diff != null && cost.lo != null && cost.hi != null
+      ? `${fmtSigned(cost.diff, 'usd')} [${fmtSigned(cost.lo, 'usd')}, ${fmtSigned(cost.hi, 'usd')}]` : '—';
+    lines.push(`| ${label(name)} | ${rate} | ${delta} | ${change} |`);
+    if (comparison) {
+      const { verdict, headline } = comparison;
+      verdicts.push(`- **${label(name)}** vs **${label(compareTo)}** · ${badges[verdict]} **${verdict}** — ${headline}`);
+    }
+  }
+  return [...lines, '', ...verdicts].join('\n');
+}
+
 export function renderMarkdown(analysis: ExperimentAnalysis, meta: ExperimentMeta): string {
   const { arms, summary, comparisons, compareTo } = analysis;
   const lines: string[] = [];
@@ -103,7 +138,7 @@ export function renderMarkdown(analysis: ExperimentAnalysis, meta: ExperimentMet
   lines.push(`| Metric | ${arms.map((a) => `\`${a}\``).join(' | ')} |`);
   lines.push(`|---|${arms.map(() => '---').join('|')}|`);
   for (const m of METRICS) {
-    lines.push(`| ${m.label} | ${arms.map((a) => armValue(summary[a], m).replace(/<[^>]+>/g, '')).join(' | ')} |`);
+    lines.push(`| ${m.label} | ${arms.map((a) => plainArmValue(summary[a], m)).join(' | ')} |`);
   }
   lines.push('', `Δ vs \`${compareTo}\` (mean difference, 95% bootstrap CI):`, '');
   const others = arms.filter((a) => a !== compareTo);
