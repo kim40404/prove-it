@@ -1,0 +1,27 @@
+name: "Prove-It — Statistical Agent Skill & CLAUDE.md Benchmark"
+author: "Kimsang Silalahi"
+description: "Validate prove-it A/B benchmark configs and regenerate statistical HTML reports & SVG badges in CI."
+branding:
+  icon: "bar-chart-2"
+  color: "blue"
+
+inputs:
+  command:
+    description: 'prove-it CLI command to execute (e.g., "validate", "report", "plan", or "run")'
+    required: false
+    default: "validate"
+  config:
+    description: "Path to prove-it.config.json"
+    required: false
+    default: "prove-it.config.json"
+  args:
+    description: "Optional extra CLI arguments passed to prove-it-cli"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run prove-it
+      shell: bash
+      run: npx --yes prove-it-cli ${{ inputs.command }} -c "${{ inputs.config }}" ${{ inputs.args }}

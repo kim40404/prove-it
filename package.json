@@ -1,6 +1,6 @@
 {
   "name": "prove-it-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A/B test any agent skill, CLAUDE.md or MCP on YOUR repo. One command, real numbers, confidence intervals, shareable badge.",
   "type": "module",
   "main": "./dist/index.js",
@@ -11,6 +11,7 @@
       "import": "./dist/index.js"
     },
     "./schema.json": "./schema.json",
+    "./server.json": "./server.json",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -23,6 +24,7 @@
     "scripts",
     "skills",
     "schema.json",
+    "server.json",
     "README.md",
     "LICENSE"
   ],
@@ -59,7 +61,7 @@
     "type": "git",
     "url": "git+https://github.com/kim40404/prove-it.git"
   },
-  "homepage": "https://github.com/kim40404/prove-it#readme",
+  "homepage": "https://kimsang-agent-suite.vercel.app/#prove-it",
   "bugs": {
     "url": "https://github.com/kim40404/prove-it/issues"
   }

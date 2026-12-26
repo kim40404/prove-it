@@ -13,6 +13,8 @@ import { writeReports, type ExperimentMeta } from './report.js';
 import { runExperiment, planCells, loadResults } from './run.js';
 import { tasksFromGit } from './tasks.js';
 import { isGitRepo } from './workspace.js';
+import { startMcpServer } from './mcp-server.js';
+import { runWizard } from './wizard.js';
 
 export interface ParsedCliArgs {
   _: string[];
@@ -36,11 +38,14 @@ export interface ParsedCliArgs {
 const HELP = `prove-it — does that skill / CLAUDE.md / MCP actually help on YOUR repo? Prove it.
 
 Usage
-  prove-it init [--from-git N] [--verify "npm test"] [--skill owner/repo/path] [--force]
-  prove-it plan  [-c prove-it.config.json]
-  prove-it run   [-c prove-it.config.json] [--runs N] [--parallel N] [--agent claude|codex|command]
-                 [--skill owner/repo/path] [--out DIR] [--keep]
-  prove-it report <results-dir>
+  prove-it wizard
+  prove-it init     [--from-git N] [--verify "npm test"] [--skill owner/repo/path] [--force]
+  prove-it validate [-c prove-it.config.json]
+  prove-it plan     [-c prove-it.config.json]
+  prove-it run      [-c prove-it.config.json] [--runs N] [--parallel N] [--agent claude|codex|command]
+                    [--skill owner/repo/path] [--out DIR] [--keep]
+  prove-it report   <results-dir>
+  prove-it mcp
   prove-it --help | --version
 
 Examples
@@ -80,13 +85,30 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     console.log(pkg.version);
     return 0;
   }
-  if (!cmd || args.help || cmd === 'help') {
+  if (args.help || cmd === 'help') {
+    console.log(HELP);
+    return 0;
+  }
+  if (argv.length === 0) {
+    if (Boolean(process.stdin.isTTY && process.stdout.isTTY)) {
+      return await runWizard();
+    }
+    console.log(HELP);
+    return 0;
+  }
+  if (!cmd) {
     console.log(HELP);
     return 0;
   }
 
   try {
+    if (cmd === 'wizard') return await runWizard();
+    if (cmd === 'mcp') {
+      await startMcpServer();
+      return 0;
+    }
     if (cmd === 'init') return await cmdInit(args);
+    if (cmd === 'validate') return cmdValidate(args);
     if (cmd === 'plan') return cmdPlan(args);
     if (cmd === 'run') return await cmdRun(args);
     if (cmd === 'report') return cmdReport(args);
@@ -150,6 +172,16 @@ function applyOverrides(cfg: ProveItConfig, args: ParsedCliArgs): ProveItConfig 
     cfg.tasks = cfg.tasks.filter((t) => only.has(t.id));
   }
   return cfg;
+}
+
+function cmdValidate(args: ParsedCliArgs): number {
+  const target = typeof args.config === 'string' ? args.config : args._[1] || CONFIG_FILE;
+  const cfg = loadConfig(target);
+  const cells = planCells(cfg);
+  console.log(
+    `✔ Valid config (${path.basename(target)}): ${cfg.arms.length} arms (${cfg.arms.map((a) => a.name).join(', ')}), ${cfg.tasks.length} task(s), ${cells.length} planned runs`,
+  );
+  return 0;
 }
 
 function cmdPlan(args: ParsedCliArgs): number {

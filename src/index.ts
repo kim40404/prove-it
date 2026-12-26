@@ -118,3 +118,22 @@ export {
   type AgentRunResult,
   type RunAgentParams,
 } from './runners.js';
+
+export {
+  runWizard,
+  detectTestCommand,
+  type WizardOptions,
+} from './wizard.js';
+
+export {
+  MCP_TOOLS,
+  handleMcpMessage,
+  startMcpServer,
+  type JsonRpcId,
+  type JsonRpcRequest,
+  type JsonRpcErrorObject,
+  type JsonRpcResponse,
+  type McpToolDefinition,
+  type McpToolCallResult,
+  type McpServerOptions,
+} from './mcp-server.js';

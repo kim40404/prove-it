@@ -7,12 +7,13 @@
 Statistical A/B benchmarking harness for coding-agent instructions, skills, rules, and MCP configurations — isolated in ephemeral git worktrees, verified against held-out tests from your real commit history, and scored with seeded 95% confidence intervals.
 
 [![CI](https://github.com/kim40404/prove-it/actions/workflows/ci.yml/badge.svg)](https://github.com/kim40404/prove-it/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kim40404/prove-it/badge)](https://scorecard.dev/viewer/?uri=github.com/kim40404/prove-it)
 [![npm version](https://img.shields.io/npm/v/prove-it-cli?color=cb3837&logo=npm)](https://www.npmjs.com/package/prove-it-cli)
 [![Live Showcase](https://img.shields.io/badge/live%20demo-vercel-000000?logo=vercel)](https://kimsang-agent-suite.vercel.app/#prove-it)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Runtime Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-16a34a)
 ![Node](https://img.shields.io/badge/node-%E2%89%A518.17-339933?logo=node.js&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-23%20passing-16a34a)
+![Tests](https://img.shields.io/badge/tests-29%20passing-16a34a)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2563eb)](./LICENSE)
 
 ```bash
@@ -52,9 +53,65 @@ A clear, honest engineering verdict — **`PROVEN`** (keep it), **`MIXED`** (tra
 
 ---
 
+## Zero-Code Quickstart (For Prompt Engineers, Vibe Coders & Beginners)
+
+You do **not** need to hand-write JSON or memorize CLI flags to test whether a `CLAUDE.md`, Cursor rule, or skill actually improves your agent:
+
+### 1. Copy-Paste 1 Prompt
+
+Paste this directly into **Claude Code**, **Cursor**, or **Codex** inside your project:
+
+> *"Use `npx -y prove-it-cli` to benchmark our `CLAUDE.md` (or skill `<owner/repo/path>`) against a clean baseline on the last 5 real bugfix/feature commits in this repo. Show me the execution plan before spending credits, run the A/B experiment in isolated git worktrees, and report the 95% confidence verdict (`PROVEN`, `MIXED`, `INCONCLUSIVE`, `WORSE`, or `HURTS`) with pass-rate and token/cost deltas."*
+
+### 2. 1-Line Chat Plugin (MCP Server)
+
+Connect `prove-it`'s built-in zero-dependency stdio MCP server so your coding agent can extract SWE-bench tasks from git history, validate benchmark configs, and compute Wilson/bootstrap 95% confidence verdicts right inside chat:
+
+```bash
+claude mcp add prove-it -- npx -y prove-it-cli mcp
+```
+
+Or add to **Claude Desktop** (`claude_desktop_config.json`) / **Cursor** (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "prove-it": {
+      "command": "npx",
+      "args": ["-y", "prove-it-cli", "mcp"]
+    }
+  }
+}
+```
+
+Exposes `prove_it_validate_config`, `prove_it_extract_git_tasks`, and `prove_it_summarize_results`.
+
+### 3. Interactive Guided Wizard
+
+Run the step-by-step terminal menu — auto-detects `npm test` or `pytest`, mines recent commits, runs experiments, validates configs, and regenerates HTML reports & SVG badges:
+
+```bash
+npx prove-it-cli wizard
+# (or simply run `npx prove-it-cli` in any interactive terminal)
+```
+
+### 4. 3-Line GitHub Action
+
+Validate `prove-it.config.json` or regenerate statistical HTML reports & SVG badges on every pull request:
+
+```yaml
+- name: Validate prove-it benchmark config
+  uses: kim40404/prove-it@v0.1.2
+  with:
+    command: validate
+```
+
+---
+
 ## Table of Contents
 
 - [In Plain English — What Problem Does This Solve?](#in-plain-english--what-problem-does-this-solve)
+- [Zero-Code Quickstart (For Prompt Engineers, Vibe Coders & Beginners)](#zero-code-quickstart-for-prompt-engineers-vibe-coders--beginners)
 - [Why `prove-it` Exists](#why-prove-it-exists)
 - [Before vs. After](#before-vs-after)
 - [Sample Output & Artifacts](#sample-output--artifacts)
@@ -396,16 +453,22 @@ Add `$schema` to `prove-it.config.json` (or import `./schema.json` directly from
 ## Full CLI Reference
 
 ```text
-prove-it init   [-c FILE] [--from-git N] [--verify CMD] [--skill SOURCE] [--force]
-prove-it plan   [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2]
-prove-it run    [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2] [--out DIR] [--keep]
-prove-it report <results-dir>
+prove-it wizard
+prove-it init     [-c FILE] [--from-git N] [--verify CMD] [--skill SOURCE] [--force]
+prove-it validate [-c FILE]
+prove-it plan     [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2]
+prove-it run      [-c FILE] [--runs N] [--parallel N] [--agent A] [--model M] [--skill SOURCE] [--tasks id1,id2] [--out DIR] [--keep]
+prove-it report   <results-dir>
+prove-it mcp
 prove-it --help | --version
 ```
 
 | Command / Flag | Description |
 |---|---|
+| `wizard` | Launches the interactive guided menu (`node:readline/promises`) for initializing, running, validating, or reporting benchmarks (also auto-launches when `prove-it` is run with 0 args in an interactive TTY). |
 | `init` | Scaffolds `prove-it.config.json` (omitting the `claude-md` arm automatically if the repo has no `CLAUDE.md`) and appends `.prove-it/` to `.gitignore`. |
+| `validate` | Validates `prove-it.config.json` against all arm, task, and schema constraints and prints total planned runs. |
+| `mcp` | Starts the built-in zero-dependency JSON-RPC 2.0 stdio MCP server (`prove_it_validate_config`, `prove_it_extract_git_tasks`, `prove_it_summarize_results`). |
 | `init --from-git N` | Extracts up to `N` tasks from git commits that modified both source and test files. |
 | `init --verify CMD` | Sets the `verify` shell command on generated tasks (default: `"npm test"`). |
 | `init --skill SRC` | Configures the skill arm's `source` and derived `name`. |
@@ -613,7 +676,7 @@ mkdir -p .claude/skills && cp -r /tmp/prove-it/skills/prove-it .claude/skills/
 npm install          # installs devDependencies only (typescript + @types/node; 0 runtime deps)
 npm run typecheck    # strict TypeScript verification (tsc --noEmit)
 npm run build        # compiles src/*.ts -> dist/*.js + .d.ts + source maps
-npm test             # builds & runs all 23 unit + real git-worktree E2E + Python adapter tests
+npm test             # builds & runs all 29 unit + real git-worktree E2E + MCP/wizard + Python adapter tests
 npm run demo         # executes the 16-run offline simulated experiment
 ```
 
