@@ -15,6 +15,10 @@
     "setup": { "type": ["string", "null"] },
     "linkNodeModules": { "type": "boolean" },
     "isolateUserConfig": { "type": "boolean" },
+    "dangerouslySkipPermissions": {
+      "type": "boolean",
+      "description": "Opt-in only (default false): pass --dangerously-skip-permissions to Claude Code. Only enable inside isolated containers or VMs."
+    },
     "compareTo": { "type": ["string", "null"] },
     "extraArgs": { "type": "array", "items": { "type": "string" } },
     "strip": { "type": "array", "items": { "type": "string" } },

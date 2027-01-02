@@ -51,6 +51,7 @@ export interface ProveItConfig {
   setup: string | null;
   linkNodeModules: boolean;
   isolateUserConfig?: boolean;
+  dangerouslySkipPermissions?: boolean;
   compareTo: string;
   extraArgs: string[];
   strip?: string[];
@@ -75,6 +76,7 @@ export interface ProveItConfigInput {
   setup?: string | null;
   linkNodeModules?: boolean;
   isolateUserConfig?: boolean;
+  dangerouslySkipPermissions?: boolean;
   compareTo?: string | null;
   extraArgs?: string[];
   strip?: string[];
@@ -109,6 +111,7 @@ export const DEFAULTS = {
   verifyTimeoutSec: 300,
   setup: null as string | null,
   linkNodeModules: true,
+  dangerouslySkipPermissions: false,
   compareTo: null as string | null,
   agentCommand: null as string | null,
   extraArgs: [] as string[],

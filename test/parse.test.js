@@ -27,10 +27,16 @@ test('parses claude stream array and garbage safely', () => {
   assert.equal(parseClaudeJson('log line\n{"total_cost_usd":0.5}').costUsd, 0.5);
 });
 
-test('claude args never carry the prompt (stdin only)', () => {
+test('claude args keep normal permission checks by default and never carry the prompt (stdin only)', () => {
   const a = claudeArgs({ model: 'sonnet', extraArgs: ['--max-turns', '30'] });
-  assert.deepEqual(a, ['-p', '--output-format', 'json', '--dangerously-skip-permissions', '--setting-sources', 'project,local', '--model', 'sonnet', '--max-turns', '30']);
+  assert.deepEqual(a, ['-p', '--output-format', 'json', '--setting-sources', 'project,local', '--model', 'sonnet', '--max-turns', '30']);
+  assert.ok(!a.includes('--dangerously-skip-permissions'));
   assert.ok(!claudeArgs({ isolateUserConfig: false }).includes('--setting-sources'));
+
+  const optIn = claudeArgs({ dangerouslySkipPermissions: true, model: 'sonnet' });
+  assert.deepEqual(optIn, ['-p', '--output-format', 'json', '--dangerously-skip-permissions', '--setting-sources', 'project,local', '--model', 'sonnet']);
+  const noDup = claudeArgs({ dangerouslySkipPermissions: true, extraArgs: ['--dangerously-skip-permissions'] });
+  assert.equal(noDup.filter((x) => x === '--dangerously-skip-permissions').length, 1);
 });
 
 test('parses codex exec --json events', () => {

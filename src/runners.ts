@@ -5,6 +5,7 @@ import { run, type CommandResult } from './util.js';
 
 export interface ClaudeArgsOptions {
   isolateUserConfig?: boolean;
+  dangerouslySkipPermissions?: boolean;
   model?: string | null;
   extraArgs?: string[];
 }
@@ -52,8 +53,12 @@ export async function runAgent({ cfg, task, dir }: RunAgentParams): Promise<Agen
 }
 
 // The prompt goes in on stdin, so no argument ever needs shell quoting (Windows .cmd shims need a shell).
+// Keeps Claude Code's normal permission checks enabled by default; `--dangerously-skip-permissions` is opt-in only.
 export function claudeArgs(cfg: ClaudeArgsOptions = {}): string[] {
-  const args = ['-p', '--output-format', 'json', '--dangerously-skip-permissions'];
+  const args = ['-p', '--output-format', 'json'];
+  if (cfg.dangerouslySkipPermissions === true && !(cfg.extraArgs || []).includes('--dangerously-skip-permissions')) {
+    args.push('--dangerously-skip-permissions');
+  }
   // Do not load ~/.claude settings and skills, so only the arm under test is active.
   if (cfg.isolateUserConfig !== false) args.push('--setting-sources', 'project,local');
   if (cfg.model) args.push('--model', cfg.model);

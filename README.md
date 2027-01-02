@@ -434,6 +434,7 @@ Add `$schema` to `prove-it.config.json` (or import `./schema.json` directly from
 | `setup` | `string \| null` | `null` | Optional shell command executed inside each workspace after arm installation and before the setup commit (e.g., `"npm run build"`). |
 | `linkNodeModules` | `boolean` | `true` | Links `<repo>/node_modules` into each workspace (`junction` on Windows, `dir` symlink on macOS/Linux) to avoid per-run installs. |
 | `isolateUserConfig` | `boolean` | `true` | Passes `--setting-sources project,local` to Claude Code so `~/.claude` user skills and global `CLAUDE.md` do not contaminate arms. |
+| `dangerouslySkipPermissions` | `boolean` | `false` | Keeps Claude Code's normal permission checks enabled by default. Only opt in (`true`) inside an isolated container or ephemeral VM; for unattended local runs, prefer scoped `--allowedTools` in `extraArgs` or `agentwall` hooks. |
 | `compareTo` | `string \| null` | First arm's `name` | Reference arm for delta and verdict calculations. |
 | `extraArgs` | `string[]` | `[]` | Additional CLI flags forwarded to `claude` or `codex`. |
 | `strip` | `string[]` | Built-in `STRIP` list | Instruction paths purged from every workspace prior to arm setup. Defaults to `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.claude/CLAUDE.md`, `.claude/skills`, `.cursor/rules`, and `.github/copilot-instructions.md`. |
@@ -451,7 +452,7 @@ Add `$schema` to `prove-it.config.json` (or import `./schema.json` directly from
 
 | Runner | Invocation | Extracted Telemetry |
 |---|---|---|
-| `claude` | `claude -p --output-format json --dangerously-skip-permissions [--setting-sources project,local] [--model M]` (prompt on `stdin`; override binary via `claudeBin` or `PROVE_IT_CLAUDE_BIN`) | `costUsd`, `inputTokens` (input + cache creation + cache read), `outputTokens`, `turns`, `durationMs` |
+| `claude` | `claude -p --output-format json [--setting-sources project,local] [--model M]` (prompt on `stdin`; keeps normal permission checks by default; override binary via `claudeBin` or `PROVE_IT_CLAUDE_BIN`) | `costUsd`, `inputTokens` (input + cache creation + cache read), `outputTokens`, `turns`, `durationMs` |
 | `codex` | `codex exec --json --sandbox workspace-write --skip-git-repo-check [--model M] -` (prompt on `stdin`; override binary via `codexBin` or `PROVE_IT_CODEX_BIN`) | `inputTokens`, `outputTokens`, `turns`, `durationMs` |
 | `command` | Custom `agentCommand` shell template | `durationMs`, plus `costUsd`, `inputTokens`, `outputTokens`, `turns` if the final stdout line is JSON (`{"cost_usd": 0.04, "input_tokens": 1200, "output_tokens": 350, "turns": 4}`) |
 
@@ -670,7 +671,9 @@ jobs:
 2. **Benchmark against your *actual* status quo, not just an empty baseline.** Always include `{ "name": "current-claude-md", "type": "claude-md" }` and a combined `{ "type": "skill", ..., "withClaudeMd": true }` arm, then set `"compareTo": "current-claude-md"`. Many viral skills beat a zero-context baseline while losing to a 30-line project `CLAUDE.md` you already own.
 3. **Eliminate user-config leakage on Codex.** Claude Code runs automatically isolate user settings via `--setting-sources project,local`. The Codex CLI currently has no equivalent flag and always loads `~/.codex/AGENTS.md`; temporarily move `~/.codex/AGENTS.md` aside before running Codex experiments.
 4. **Verify deterministic ground truth.** Ensure every `verify` command exits `0` cleanly on solved code, exits non-zero before the task is solved, and does not depend on flaky external network services.
-5. **Security & sandboxing.** Headless benchmarking runs agents non-interactively (`--dangerously-skip-permissions` / `--sandbox workspace-write`) inside throw-away git worktrees. Worktrees protect your working copy from file corruption, **not** your host OS from arbitrary command execution. Only benchmark skills/MCPs you trust, or execute `prove-it` inside a container or ephemeral VM.
+5. **Security, permissions & provider data flow.**
+   - **Normal permission checks by default:** The `claude` runner keeps Claude Code's normal permission checks enabled by default (`dangerouslySkipPermissions: false`). A disposable `git worktree` isolates the git checkout on disk so trials never dirty your working copy, **not** an OS-level process sandbox — the spawned agent CLI still has access to whatever files, environment variables, and network endpoints your OS user process can access. For unattended headless runs, configure scoped `--allowedTools` in `extraArgs`, pair with [`agentwall`](https://github.com/kim40404/agentwall) `PreToolUse` hooks, or execute inside an isolated container/ephemeral VM before opting into `"dangerouslySkipPermissions": true`.
+   - **What live runs send to your chosen provider:** During live trials (`prove-it run`), your configured agent CLI (`claude`, `codex`, or custom `agentCommand`) sends each task prompt plus any repository files, diffs, and tool outputs the agent reads inside the disposable worktree to your chosen LLM provider under your own CLI credentials. `prove-it` itself collects zero telemetry; offline `npm run demo`, `prove-it report`, and the local `stdio` MCP tools make zero network requests.
 
 ---
 
